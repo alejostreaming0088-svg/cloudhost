@@ -1,0 +1,95 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./public:/var/www/html/public:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./clientes:/var/www/html/clientes:ro
+      - nginx_certs:/etc/letsencrypt
+      - nginx_challenges:/var/www/certbot:ro
+      - ./docker/nginx/generated:/etc/nginx/forja.d:ro
+    depends_on:
+      php:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  php:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./:/var/www/html
+      - ./clientes:/var/www/html/clientes
+      - forja_backups:/var/www/html/storage/backups
+      - nginx_certs:/etc/letsencrypt
+      - nginx_challenges:/var/www/certbot
+      - ./docker/nginx/generated:/etc/nginx/forja.d
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      control-plane:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - backend
+
+  mariadb:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE}
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./database/migrations/002_remaining_tables.sql:/docker-entrypoint-initdb.d/002-remaining-tables.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized"]
+      interval: 20s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend
+
+  control-plane:
+    build:
+      context: ./control-plane
+    restart: unless-stopped
+    environment:
+      CONTROL_PLANE_TOKEN: ${CONTROL_PLANE_TOKEN}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./clientes:/srv/forja/clientes
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8080/health\")'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - backend
+
+networks:
+  frontend:
+  backend:
+    internal: true
+
+volumes:
+  mariadb_data:
+  forja_backups:
+  nginx_certs:
+  nginx_challenges:

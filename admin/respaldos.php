@@ -1,0 +1,4 @@
+<?php
+require_once dirname(__DIR__).'/app/Helpers/Bootstrap.php';$user=requireAdmin();$pdo=forjaDatabase();$rows=$pdo->query('SELECT b.*,u.name AS owner,u.email FROM backups b JOIN users u ON u.id=b.user_id ORDER BY b.created_at DESC')->fetchAll();$title='Respaldos';
+require dirname(__DIR__).'/includes/header.php';require dirname(__DIR__).'/includes/sidebar.php';?>
+<div class="mb-4"><h1 class="h3">Respaldos</h1></div><div class="card table-card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Cliente</th><th>Tipo</th><th>Estado</th><th>Tamaño</th><th>Creado</th></tr></thead><tbody><?php foreach($rows as $r):?><tr><td><?=e($r['owner'])?></td><td><?=e($r['type'])?></td><td><?=e($r['status'])?></td><td><?=round($r['size_bytes']/1048576,2)?> MB</td><td><?=e($r['created_at'])?></td></tr><?php endforeach?></tbody></table></div></div><?php require dirname(__DIR__).'/includes/footer.php'; ?>

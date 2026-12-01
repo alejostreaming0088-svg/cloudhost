@@ -1,0 +1,25 @@
+:root { --forja: #635bff; --forja-dark: #16152a; --surface: #f5f7fb; }
+body { background: var(--surface); min-height: 100vh; }
+[data-bs-theme="dark"] body { background: #11131a; }
+.app-shell { display: flex; min-height: 100vh; }
+.sidebar { width: 245px; flex: 0 0 245px; background: var(--forja-dark); color: #fff; position: fixed; inset: 0 auto 0 0; z-index: 1030; }
+.brand { height: 72px; display:flex; align-items:center; gap:.7rem; color:#fff; text-decoration:none; padding:0 1.25rem; border-bottom:1px solid rgba(255,255,255,.08); }
+.brand span { display:grid; place-items:center; width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,#7c72ff,#5147df); font-weight:800; }
+.sidebar-nav { padding:.75rem; }
+.sidebar-nav a { color:#bfc2d3; text-decoration:none; display:flex; align-items:center; gap:.75rem; padding:.72rem .85rem; border-radius:.55rem; margin:.12rem 0; }
+.sidebar-nav a:hover,.sidebar-nav a.active { color:#fff; background:rgba(255,255,255,.09); }
+.sidebar-nav i { font-size:1.1rem; }
+.main-panel { width:calc(100% - 245px); margin-left:245px; }
+.topbar { height:72px; background:var(--bs-body-bg); border-bottom:1px solid var(--bs-border-color); display:flex; align-items:center; padding:0 1.5rem; position:sticky; top:0; z-index:1020; }
+.content { padding:1.5rem; }
+.stat-card { border:0; border-radius:14px; box-shadow:0 5px 20px rgba(30,35,60,.06); }
+.stat-icon { width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#edeaff;color:#635bff; }
+.table-card { border:0;border-radius:14px;box-shadow:0 5px 20px rgba(30,35,60,.06);overflow:hidden; }
+.auth-layout { min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#17152e,#2f2870); }
+.auth-card { width:min(430px,92vw);border:0;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.24); }
+.auth-card .brand-auth { width:48px;height:48px;border-radius:13px;display:grid;place-items:center;background:#635bff;color:#fff;font-weight:800; }
+.hero { min-height:100vh;background:radial-gradient(circle at 75% 20%,#3d3686 0,#17152e 38%,#0d0c19 100%);color:#fff; }
+.hero .navbar { background:transparent!important; }
+.hero-copy { max-width:650px;padding:9rem 0 5rem; }
+.hero-copy h1 { font-size:clamp(3rem,8vw,5.8rem);line-height:.95;font-weight:800; }
+@media(max-width:991px){ .sidebar{transform:translateX(-100%);transition:.2s}.sidebar.open{transform:translateX(0)}.main-panel{width:100%;margin-left:0}.content{padding:1rem}.sidebar-nav{overflow-y:auto;height:calc(100vh - 72px)} }

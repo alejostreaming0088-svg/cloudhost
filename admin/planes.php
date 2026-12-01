@@ -1,0 +1,27 @@
+<?php
+require_once dirname(__DIR__) . '/app/Helpers/Bootstrap.php';
+$user=requireAdmin(); $pdo=forjaDatabase();
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ verifyCsrf();
+ $action=$_POST['action']??'';
+ try{
+  if($action==='create'||$action==='update'){
+   $data=[trim((string)($_POST['name']??'')),(float)($_POST['price']??0),(int)($_POST['disk_mb']??0),(int)($_POST['max_domains']??0),(int)($_POST['max_databases']??0),(int)($_POST['max_sites']??0),(int)($_POST['memory_mb']??128),(int)($_POST['cpu_percent']??25),(isset($_POST['active'])?1:0)];
+   if($data[0]===''||$data[1]<0||min($data[2],$data[3],$data[4],$data[5],$data[6],$data[7])<0) throw new InvalidArgumentException('Datos inválidos.');
+   if($action==='create'){
+    $stmt=$pdo->prepare('INSERT INTO hosting_plans(name,price,disk_mb,max_domains,max_databases,max_sites,memory_mb,cpu_percent,active)VALUES(?,?,?,?,?,?,?,?,?)');$stmt->execute($data);
+   }else{$id=(int)$_POST['id'];$stmt=$pdo->prepare('UPDATE hosting_plans SET name=?,price=?,disk_mb=?,max_domains=?,max_databases=?,max_sites=?,memory_mb=?,cpu_percent=?,active=? WHERE id=?');$stmt->execute([...$data,$id]);}
+   logActivity($user['id'],'plan.'.$action);
+  }elseif($action==='delete'){
+   $id=(int)$_POST['id'];$stmt=$pdo->prepare('UPDATE hosting_plans SET active=0 WHERE id=?');$stmt->execute([$id]);logActivity($user['id'],'plan.deactivate','plan',$id);
+  }flash('success','Plan actualizado.');
+ }catch(Throwable $e){flash('error',$e->getMessage());}
+ redirect('/admin/planes.php');
+}
+$plans=$pdo->query('SELECT * FROM hosting_plans ORDER BY price')->fetchAll();$title='Planes';
+require dirname(__DIR__).'/includes/header.php';require dirname(__DIR__).'/includes/sidebar.php';?>
+<div class="d-flex justify-content-between mb-4"><h1 class="h3">Planes de hosting</h1><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#planModal"><i class="bi bi-plus-lg"></i> Nuevo plan</button></div>
+<div class="card table-card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Nombre</th><th>Precio</th><th>Disco</th><th>Dominios</th><th>Bases</th><th>Sitios</th><th>Estado</th><th></th></tr></thead><tbody><?php foreach($plans as $p):?><tr><td><?=e($p['name'])?></td><td>$<?=number_format((float)$p['price'],2)?></td><td><?=e($p['disk_mb'])?> MB</td><td><?=e($p['max_domains'])?></td><td><?=e($p['max_databases'])?></td><td><?=e($p['max_sites'])?></td><td><span class="badge <?=$p['active']?'text-bg-success':'text-bg-secondary'?>"><?=$p['active']?'Activo':'Inactivo'?></span></td><td><button class="btn btn-sm btn-outline-primary edit-plan" data-plan='<?=e(json_encode($p))?>'>Editar</button></td></tr><?php endforeach?></tbody></table></div></div>
+<div class="modal fade" id="planModal"><div class="modal-dialog"><form method="post" class="modal-content"><?=csrfField()?><input type="hidden" name="action" id="planAction" value="create"><input type="hidden" name="id" id="planId"><div class="modal-header"><h5 class="modal-title">Plan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body row g-3"><div class="col-12"><label class="form-label">Nombre</label><input class="form-control" name="name" id="planName" required></div><div class="col-6"><label class="form-label">Precio</label><input class="form-control" type="number" step=".01" name="price" id="planPrice" required></div><div class="col-6"><label class="form-label">Disco MB</label><input class="form-control" type="number" name="disk_mb" id="planDisk" required></div><div class="col-4"><label class="form-label">Dominios</label><input class="form-control" type="number" name="max_domains" id="planDomains" required></div><div class="col-4"><label class="form-label">Bases</label><input class="form-control" type="number" name="max_databases" id="planDatabases" required></div><div class="col-4"><label class="form-label">Sitios</label><input class="form-control" type="number" name="max_sites" id="planSites" required></div><div class="col-6"><label class="form-label">Memoria MB</label><input class="form-control" type="number" name="memory_mb" id="planMemory" value="128"></div><div class="col-6"><label class="form-label">CPU %</label><input class="form-control" type="number" name="cpu_percent" id="planCpu" value="25"></div><div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" name="active" id="planActive" checked><label class="form-check-label" for="planActive">Plan activo</label></div></div><div class="modal-footer"><button class="btn btn-primary">Guardar</button></div></form></div></div>
+<script>document.querySelectorAll('.edit-plan').forEach(b=>b.addEventListener('click',()=>{const p=JSON.parse(b.dataset.plan);document.getElementById('planAction').value='update';document.getElementById('planId').value=p.id;document.getElementById('planName').value=p.name;document.getElementById('planPrice').value=p.price;document.getElementById('planDisk').value=p.disk_mb;document.getElementById('planDomains').value=p.max_domains;document.getElementById('planDatabases').value=p.max_databases;document.getElementById('planSites').value=p.max_sites;document.getElementById('planMemory').value=p.memory_mb;document.getElementById('planCpu').value=p.cpu_percent;document.getElementById('planActive').checked=!!Number(p.active);new bootstrap.Modal(document.getElementById('planModal')).show()}));</script>
+<?php require dirname(__DIR__).'/includes/footer.php'; ?>

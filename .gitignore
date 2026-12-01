@@ -1,0 +1,7 @@
+.env
+storage/logs/*
+storage/backups/*
+storage/temporary/*
+clientes/*
+!clientes/.gitkeep
+*.zip
